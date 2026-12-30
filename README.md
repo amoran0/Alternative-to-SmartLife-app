@@ -15,6 +15,7 @@ It is a small alternative to Smart Life for the cheap RGB+CCT bulbs that use Tuy
 
 - A list of your bulbs, with a button to switch each one or all of them.
 - Brightness and white tone, from warm to cool, on each bulb's own screen.
+- Shows what really happened: a light only changes in the app once the bulb has answered.
 - Home screen widget: one tile per bulb, one tap to switch it.
 - Finds the mesh key, the bulb's node and the sender by itself. You only type the local key.
 - Light and dark mode, following the phone. English and Spanish.
@@ -63,6 +64,17 @@ You will need a free Tuya developer account and, **for the first bulb only**, a 
 
 Tuya changes its website from time to time, so a menu may have a slightly different name.
 
+### Shortcut with Home Assistant
+
+If you use Home Assistant, the [tuya-local](https://github.com/make-all/tuya-local) integration can give you the local key without a developer account:
+
+1. Add the integration and choose the cloud-assisted setup.
+2. Type the *User Code* that Smart Life shows under *Settings → Account and Security*, and scan the QR code with Smart Life.
+3. Choose the bulb. It has no IP address, so the search for it on your network will fail; continue anyway.
+4. Copy the *Local key* from the form with the device's details. There is no need to finish adding it there.
+
+Then skip steps 2, 3 and 5 above. This app does not offer that login itself because it would need internet access and the identifier that Tuya gave to Home Assistant.
+
 ## Troubleshooting
 
 | Problem | What to try |
@@ -71,7 +83,13 @@ Tuya changes its website from time to time, so a menu may have a slightly differ
 | Detection stays on "Listening…" | Use Smart Life on **another** device, with both devices near the bulb. Wait a couple of seconds between orders |
 | "Its orders do not match this local key" | Check the 16 characters, and that you are switching the right bulb. If it was paired again, its key changed |
 | The bulb stopped responding after using Smart Life | *Help → Resend*. Bulbs ignore any order whose number is not higher than the last one they heard, and this lets the app catch up |
-| The app says On but the light is off | The app shows the last order it sent. It does not notice wall switches or other apps |
+| A light says "Not responding" | The bulb did not answer after two attempts, so the app keeps its previous state. Check that it has power and that the phone is near it. If you have used Smart Life, see the previous row |
+| The app says On but the light is off | It was probably switched off at the wall or from another app, and the app was not listening at that moment |
+| The light flickers | See [below](#about-flicker) |
+
+### About flicker
+
+The app stops transmitting as soon as the bulb answers, and never for more than a few seconds, so it cannot make a light flicker continuously. Cheap bulbs dim by switching their LEDs on and off very quickly, and that is more noticeable at low brightness. Compare the light at 100% and at 20%, and with the same brightness set from Smart Life. If it only flickers when dimmed, the bulb is the cause.
 
 ## Privacy and security
 
@@ -103,10 +121,12 @@ Orders are not sent through a connection. The phone broadcasts a short Bluetooth
 | 1–2 | Sender |
 | 3–4 | Node: the bulb's address in the mesh |
 | 5–6 | Counter, which must always go up |
-| 7 | Command type |
+| 7 | Command type. Type 6 asks the bulb to report its new state; type 5 does not |
 | 8 | CRC-8 of the payload |
 | 9–24 | Payload, encrypted with XXTEA using the **local key**, then xored with the **mesh key** |
 | 25 | CRC-8 of the frame, calculated before the xor |
+
+The app first sends each order asking for an answer. If the bulb does not report back, a ping checks whether it is there, and the order is repeated once. Only one frame is on air at a time, because a bulb ignores any counter lower than the last one it heard, even in orders for other bulbs.
 
 The local key belongs to one bulb and only Tuya can provide it. The mesh key is shared by all the bulbs in a home, and the app works it out. The content of an "on" or "off" order is known in advance, so encrypting it with the local key and xoring the result with what Smart Life sent leaves the mesh key. One "on" and one "off" that give the same key confirm it.
 
@@ -114,6 +134,7 @@ The local key belongs to one bulb and only Tuya can provide it. The mesh key is 
 |---|---|
 | [`P2.kt`](app-bluetooth/app/src/main/java/com/casa/luces/P2.kt) | The protocol: encryption, checksums and frames |
 | [`Learner.kt`](app-bluetooth/app/src/main/java/com/casa/luces/Learner.kt) | Works out the mesh key, node and sender |
+| [`Dispatcher.kt`](app-bluetooth/app/src/main/java/com/casa/luces/Dispatcher.kt) | Sends orders one at a time and waits for the bulbs to answer |
 | [`Lights.kt`](app-bluetooth/app/src/main/java/com/casa/luces/Lights.kt) | Stored bulbs, sending and scanning |
 | [`HomeScreen.kt`](app-bluetooth/app/src/main/java/com/casa/luces/HomeScreen.kt), [`LightScreen.kt`](app-bluetooth/app/src/main/java/com/casa/luces/LightScreen.kt), [`SetupScreens.kt`](app-bluetooth/app/src/main/java/com/casa/luces/SetupScreens.kt) | The screens |
 | [`Widget.kt`](app-bluetooth/app/src/main/java/com/casa/luces/Widget.kt) | The home screen widget |

@@ -10,9 +10,11 @@ import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
+import android.os.SystemClock
 import android.util.Log
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +28,7 @@ enum class Problem { BLUETOOTH_OFF, UNSUPPORTED, SEND_FAILED }
 data class Detection(val bulbId: String, val hint: Learner.Hint = Learner.Hint.LISTENING, val done: Boolean = false, val failed: Boolean = false)
 
 /**
- * The bulbs, the last order sent to each one, and the Bluetooth side of things.
+ * The bulbs, the last state each one confirmed, and the Bluetooth side of things.
  * Nothing leaves the phone except Bluetooth advertisements: the app has no internet permission.
  */
 @SuppressLint("MissingPermission") // The screens and the widget check the permission before calling
@@ -54,7 +56,8 @@ class Lights private constructor(private val context: Context) {
         val a = JSONArray()
         _bulbs.value.forEach { a.put(it.toJson()) }
         prefs.edit().putString("bulbs", a.toString()).apply()
-        Widget.update(context)
+        // While the app is on screen the widget cannot be seen; it is updated on leaving
+        if (!visible) Widget.update(context)
     }
 
     fun find(id: String) = _bulbs.value.firstOrNull { it.id == id }
@@ -76,26 +79,30 @@ class Lights private constructor(private val context: Context) {
     }
 
     fun delete(id: String) {
+        dispatcher.forget(id)
         _bulbs.update { l -> l.filter { it.id != id } }
         store()
     }
 
     // ---- Orders ----
 
+    /** Orders still waiting for the bulb to answer. Until then [bulbs] keeps the previous state. */
+    private val _pending = MutableStateFlow<Map<String, LightState>>(emptyMap())
+    val pending = _pending.asStateFlow()
+    /** Bulbs that did not answer their last order. */
+    private val _silent = MutableStateFlow<Set<String>>(emptySet())
+    val silent = _silent.asStateFlow()
+
     fun setOn(id: String, on: Boolean) {
         val b = find(id) ?: return
-        if (!send(b, if (on) P2.turnOn(b.brightness) else P2.turnOff())) return
-        change(id) { it.copy(on = on) }
-        store()
+        order(b, if (on) LightState(on = true, brightness = b.brightness) else LightState(on = false))
     }
 
-    /** While the finger is still moving ([released] = false) the order is sent but not stored yet. */
-    fun adjust(id: String, brightness: Int, tone: Int, released: Boolean) {
+    fun adjust(id: String, brightness: Int, tone: Int) {
         val b = find(id) ?: return
         val br = brightness.coerceIn(10, 1000); val to = tone.coerceIn(0, 1000)
-        if (!send(b, P2.adjust(br, to))) return
-        change(id) { it.copy(on = true, brightness = br, tone = to) }
-        if (released) store()
+        order(b, if (!b.on) LightState(true, br, to)
+            else LightState(null, br.takeIf { it != b.brightness || to == b.tone }, to.takeIf { it != b.tone }))
     }
 
     /**
@@ -105,7 +112,66 @@ class Lights private constructor(private val context: Context) {
     fun retry() {
         val ready = _bulbs.value.filter { it.detected }
         ready.map { it.sender }.distinct().forEach { setCounter(it, counter(it) + 100) }
-        ready.forEach { send(it, if (it.on) P2.adjust(it.brightness, it.tone) else P2.turnOff()) }
+        ready.forEach { order(it, if (it.on) LightState(true, it.brightness, it.tone) else LightState(on = false)) }
+    }
+
+    private fun order(b: Bulb, state: LightState) {
+        if (!b.detected || adapter() == null) return
+        _silent.update { it - b.id }
+        listen()
+        dispatcher.submit(b.id, state)
+    }
+
+    private val whenIdle = ArrayList<() -> Unit>()
+
+    /** Runs [then] once every order has been answered or given up on. */
+    fun whenIdle(then: () -> Unit) { if (dispatcher.pending.isEmpty()) then() else whenIdle += then }
+
+    private val dispatcher: Dispatcher = Dispatcher(object : Dispatcher.Air {
+        private val token = Any()
+
+        override fun order(id: String, state: LightState, answer: Boolean) {
+            val b = find(id) ?: return
+            stopSending("ping")
+            transmit("order", b.sender) { n -> P2.command(b.sender, b.node, n, P2.payload(state), b.localKey.toByteArray(), b.meshKey.hexToBytes(), answer) }
+        }
+
+        override fun ping(ids: Set<String>) {
+            stopSending("order")
+            // Nearly always a single home, and so a single ping for all of them
+            ids.mapNotNull(::find).distinctBy { it.meshKey to it.sender }.forEach { b ->
+                transmit("ping", b.sender) { n -> P2.ping(b.sender, n, b.meshKey.hexToBytes()) }
+            }
+        }
+
+        override fun silence() { stopSending("order"); stopSending("ping") }
+        override fun schedule(ms: Long, then: () -> Unit) { cancel(); handler.postAtTime(then, token, SystemClock.uptimeMillis() + ms) }
+        override fun cancel() = handler.removeCallbacksAndMessages(token)
+        override fun confirmed(id: String, state: LightState) = apply(id, state)
+
+        override fun failed(id: String) {
+            // If Android does not let us listen, there is no way to know: trust that the order arrived
+            val asked = _pending.value[id]
+            if (!hearing && asked != null) apply(id, asked) else _silent.update { it + id }
+        }
+
+        override fun changed() {
+            _pending.value = dispatcher.pending
+            if (!visible) Widget.update(context)
+            if (_pending.value.isEmpty()) {
+                val done = ArrayList(whenIdle); whenIdle.clear()
+                rest()
+                done.forEach { it() }
+            }
+        }
+    })
+
+    /** Takes what a bulb says as its real state. */
+    private fun apply(id: String, s: LightState) {
+        val b = find(id) ?: return
+        val new = b.copy(on = s.on ?: b.on, brightness = s.brightness ?: b.brightness, tone = s.tone ?: b.tone)
+        _silent.update { it - id }
+        if (new != b) { change(id) { new }; store() }
     }
 
     private fun counter(sender: Int) = prefs.getInt("counter.%04x".format(sender), 0)
@@ -120,8 +186,10 @@ class Lights private constructor(private val context: Context) {
     /** Updates [problem] with the current state of Bluetooth. */
     fun refresh() { adapter() }
 
+    private fun bluetooth() = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+
     private fun adapter(): BluetoothAdapter? {
-        val a = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+        val a = bluetooth()
         _problem.value = when {
             a == null -> Problem.UNSUPPORTED
             !a.isEnabled -> Problem.BLUETOOTH_OFF
@@ -129,11 +197,6 @@ class Lights private constructor(private val context: Context) {
             else -> null
         }
         return a.takeIf { _problem.value == null }
-    }
-
-    private fun send(b: Bulb, payload: ByteArray): Boolean {
-        if (!b.detected) return false
-        return transmit(b.id, b.sender) { n -> P2.command(b.sender, b.node, n, payload, b.localKey.toByteArray(), b.meshKey.hexToBytes()) }
     }
 
     /** Puts a frame on air for a few seconds. A new frame replaces the previous one of the same [channel]. */
@@ -164,11 +227,93 @@ class Lights private constructor(private val context: Context) {
             runCatching { advertiser.startAdvertising(settings, data.build(), callback) }
                 .onFailure { Log.w(TAG, "send failed: ${it.javaClass.simpleName}"); _problem.value = Problem.SEND_FAILED }.isSuccess
         }
-        onAir.put(channel, callback)?.let { runCatching { advertiser.stopAdvertising(it) } }
+        stopSending(channel)
+        onAir[channel] = callback
         return start()
     }
 
+    private fun stopSending(channel: String) {
+        val callback = onAir.remove(channel) ?: return
+        runCatching { bluetooth()?.bluetoothLeAdvertiser?.stopAdvertising(callback) }
+    }
+
+    // ---- Bluetooth: listening ----
+
+    /** Whether the app is on screen. */
+    var visible = false
+        set(v) { field = v; if (!v) { Widget.update(context); rest() } }
+
+    /** False if Android gives us no results, as happens before version 12 when only the widget is in use. */
+    private var hearing = false
+    private val stopListening = Runnable {
+        val callback = scan ?: return@Runnable
+        scan = null
+        runCatching { bluetooth()?.bluetoothLeScanner?.stopScan(callback) }
+    }
+
+    /** Starts listening to the bulbs, or keeps doing it. */
+    private fun listen(): Boolean {
+        handler.removeCallbacks(stopListening)
+        if (scan != null) return true
+        val scanner = adapter()?.bluetoothLeScanner ?: return false
+        val callback = object : ScanCallback() {
+            private var last: ByteArray? = null
+
+            override fun onScanResult(type: Int, r: ScanResult) {
+                if (scan !== this) return
+                val frame = meshFrame(r.scanRecord?.bytes ?: return) ?: return
+                // Each frame is repeated many times on air
+                if (last?.contentEquals(frame) == true) return
+                last = frame
+                heard(frame)
+                detecting?.invoke(frame, r.device.address)
+            }
+
+            override fun onScanFailed(e: Int) {
+                Log.w(TAG, "scan failed: $e")
+                if (scan !== this) return
+                scan = null; hearing = false
+                _detection.update { it?.copy(failed = true) }
+            }
+        }
+        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
+        if (runCatching { scanner.startScan(null, settings, callback) }.isFailure) { hearing = false; return false }
+        scan = callback
+        hearing = visible || Build.VERSION.SDK_INT >= 31
+        return true
+    }
+
+    /** Stops listening if there is nothing left to wait for. On screen it lingers, as Android limits how often a scan can start. */
+    private fun rest() {
+        if (detecting != null || dispatcher.pending.isNotEmpty()) return
+        handler.removeCallbacks(stopListening)
+        if (visible) handler.postDelayed(stopListening, 10_000) else stopListening.run()
+    }
+
+    /** Counters of the last reports, to tell a new one from a late copy relayed by another bulb. */
+    private val recent = ArrayDeque<Pair<Int, Int>>()
+
+    private fun heard(frame: ByteArray) {
+        val ready = _bulbs.value.filter { it.detected }
+        for (key in ready.map { it.meshKey }.distinct()) {
+            val r = P2.report(frame, key.hexToBytes()) ?: continue
+            val b = ready.firstOrNull { it.meshKey == key && it.node == r.node } ?: return
+            if (r.node to r.counter in recent) return
+            recent.addLast(r.node to r.counter)
+            if (recent.size > 32) recent.removeFirst()
+            Log.i(TAG, "node ${r.node}: ${r.state ?: "answers the ping"}")
+            if (r.state == null) return dispatcher.answeredPing(b.id)
+            val waiting = b.id in dispatcher.pending
+            dispatcher.reported(b.id, r.state)
+            // Not an answer to us: somebody else changed the light
+            if (!waiting) apply(b.id, r.state)
+            return
+        }
+    }
+
     // ---- Bluetooth: detecting a bulb ----
+
+    private var detecting: ((ByteArray, String) -> Unit)? = null
 
     /**
      * Listens until the bulb is identified, in either of two ways:
@@ -178,43 +323,29 @@ class Lights private constructor(private val context: Context) {
     fun startDetection(id: String) {
         stopDetection()
         val b = withHome(find(id) ?: return)
-        val scanner = adapter()?.bluetoothLeScanner ?: return
         val meshKey = b.meshKey.takeIf { it.isNotEmpty() }?.hexToBytes()
         val learner = Learner(b.localKey.toByteArray(), meshKey)
-        val callback = object : ScanCallback() {
-            override fun onScanResult(type: Int, r: ScanResult) {
-                if (scan !== this) return
-                val frame = meshFrame(r.scanRecord?.bytes ?: return) ?: return
-                val node = meshKey?.let { P2.reportingNode(frame, it) }
-                if (node != null) {
-                    if (r.device.address.equals(b.mac, true)) detected(b.copy(node = node))
-                    return
+        val search = { frame: ByteArray, address: String ->
+            val node = meshKey?.let { P2.report(frame, it) }?.node
+            if (node != null) {
+                if (address.equals(b.mac, true)) detected(b.copy(node = node))
+            } else {
+                val found = learner.offer(frame)
+                if (found == null) _detection.update { it?.copy(hint = learner.hint) }
+                else {
+                    if (found.counter > counter(found.sender)) setCounter(found.sender, found.counter)
+                    detected(b.copy(node = found.node, sender = found.sender, meshKey = found.meshKey.toHex()))
                 }
-                learner.offer(frame)?.let {
-                    if (it.counter > counter(it.sender)) setCounter(it.sender, it.counter)
-                    detected(b.copy(node = it.node, sender = it.sender, meshKey = it.meshKey.toHex()))
-                    return
-                }
-                _detection.update { it?.copy(hint = learner.hint) }
-            }
-
-            override fun onScanFailed(e: Int) {
-                Log.w(TAG, "scan failed: $e")
-                if (scan === this) _detection.update { it?.copy(failed = true) }
             }
         }
-        scan = callback
-        _detection.value = Detection(id)
-        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
-        if (runCatching { scanner.startScan(null, settings, callback) }.isFailure) {
-            _detection.value = Detection(id, failed = true)
-            return
-        }
-        if (meshKey != null && b.mac.isNotEmpty()) ping(b.sender, meshKey, callback, 6)
+        if (adapter() == null) return
+        detecting = search
+        _detection.value = Detection(id, failed = !listen())
+        if (meshKey != null && b.mac.isNotEmpty()) ping(b.sender, meshKey, search, 6)
     }
 
-    private fun ping(sender: Int, meshKey: ByteArray, during: ScanCallback, times: Int) {
-        if (scan !== during || times == 0) return
+    private fun ping(sender: Int, meshKey: ByteArray, during: (ByteArray, String) -> Unit, times: Int) {
+        if (detecting !== during || times == 0) return
         transmit("ping", sender) { n -> P2.ping(sender, n, meshKey) }
         handler.postDelayed({ ping(sender, meshKey, during, times - 1) }, AIR_TIME + 500L)
     }
@@ -228,17 +359,18 @@ class Lights private constructor(private val context: Context) {
 
     fun stopDetection() {
         _detection.value = null
-        val callback = scan ?: return
-        scan = null
-        runCatching { adapter()?.bluetoothLeScanner?.stopScan(callback) }
+        if (detecting == null) return
+        detecting = null
+        stopSending("ping")
+        rest()
     }
 
     companion object {
         private const val TAG = "Luces"
         /** Used only when the mesh data is typed by hand without a sender; other projects report it works. */
         private const val DEFAULT_SENDER = 0x8001
-        /** How long each order stays on air, in milliseconds. Same as Smart Life. */
-        const val AIR_TIME = 3500
+        /** The longest a frame stays on air, in milliseconds. Same as Smart Life. */
+        private const val AIR_TIME = 3500
 
         @SuppressLint("StaticFieldLeak") // Holds the application context only
         @Volatile private var instance: Lights? = null

@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun HomeScreen(lights: Lights, access: Access, go: (Screen) -> Unit) {
     val bulbs by lights.bulbs.collectAsState()
+    val pending by lights.pending.collectAsState()
+    val silent by lights.silent.collectAsState()
     SystemBarIcons(MaterialTheme.colorScheme.onBackground)
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         if (bulbs.isEmpty()) Empty(Modifier.weight(1f), go)
@@ -33,7 +35,7 @@ fun HomeScreen(lights: Lights, access: Access, go: (Screen) -> Unit) {
             Text(stringResource(R.string.my_lights), Modifier.padding(start = 8.dp, bottom = 10.dp).semantics { heading() },
                 style = MaterialTheme.typography.headlineMedium)
             bulbs.forEach { b ->
-                key(b.id) { LightRow(b, access.granted, { lights.setOn(b.id, it) }) { go(Screen.Light(b.id)) } }
+                key(b.id) { LightRow(b, b.id in pending, b.id in silent, access.granted, { lights.setOn(b.id, it) }) { go(Screen.Light(b.id)) } }
             }
         }
         Notice(lights, access, Modifier.padding(start = Margin, end = Margin, top = 12.dp))
@@ -56,7 +58,7 @@ private fun BarButton(text: Int, enabled: Boolean = true, onClick: () -> Unit) =
 
 /** One bulb of the list, tinted with the light it is giving. Tapping it opens its controls; the round button switches it. */
 @Composable
-private fun LightRow(b: Bulb, enabled: Boolean, setOn: (Boolean) -> Unit, open: () -> Unit) {
+private fun LightRow(b: Bulb, waiting: Boolean, silent: Boolean, enabled: Boolean, setOn: (Boolean) -> Unit, open: () -> Unit) {
     val target = LightColor.background(b, colorResource(R.color.panel_off).toArgb())
     val background by animateColorAsState(Color(target), tween(220), label = "row")
     val ink = Color(LightColor.ink(target))
@@ -66,11 +68,13 @@ private fun LightRow(b: Bulb, enabled: Boolean, setOn: (Boolean) -> Unit, open: 
             Text(b.name, color = ink, style = MaterialTheme.typography.headlineSmall)
             Text(when {
                 !b.detected -> stringResource(R.string.state_pending)
+                waiting -> stringResource(R.string.state_sending)
+                silent -> stringResource(R.string.state_silent)
                 b.on -> stringResource(R.string.state_on_percent, LightColor.percent(b.brightness))
                 else -> stringResource(R.string.state_off)
             }, color = ink, style = MaterialTheme.typography.bodyMedium)
         }
-        if (b.detected) PowerIcon(b.on, ink, Color(target), 56.dp, Modifier.clip(CircleShape)
+        if (b.detected) PowerIcon(b.on, waiting, ink, Color(target), 56.dp, Modifier.clip(CircleShape)
             .toggleable(b.on, enabled = enabled, role = Role.Switch, onValueChange = setOn).semantics { contentDescription = b.name })
     }
 }

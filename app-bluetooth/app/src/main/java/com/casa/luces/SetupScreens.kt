@@ -155,6 +155,8 @@ fun HelpScreen(lights: Lights, access: Access, onBack: () -> Unit) {
         Text(stringResource(R.string.guide_title), Modifier.padding(top = 20.dp).semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
         Section(stringResource(R.string.guide_needs_title))
         body(R.string.guide_needs)
+        Section(stringResource(R.string.guide_shortcut_title))
+        body(R.string.guide_shortcut)
         steps.forEachIndexed { i, (title, text) ->
             Row(Modifier.padding(top = 12.dp)) {
                 Text("${i + 1}", Modifier.width(32.dp), style = MaterialTheme.typography.titleMedium)

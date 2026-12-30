@@ -4,6 +4,10 @@
     <string name="state_on">Encendida</string>
     <string name="state_on_percent">Encendida, %1$d %%</string>
     <string name="state_off">Apagada</string>
+    <string name="state_sending">Enviando…</string>
+    <string name="state_silent">No responde</string>
+    <string name="silent_text">La bombilla no ha contestado, así que aquí no ha cambiado nada. Comprueba que tiene corriente y que el móvil está cerca.</string>
+    <string name="silent_toast">%1$s no responde</string>
     <string name="state_pending">Sin detectar</string>
     <string name="tone">Tono</string>
     <string name="brightness">Brillo</string>
@@ -90,10 +94,12 @@
     <string name="retry_title">Si una luz no responde</string>
     <string name="retry_text">Comprueba que tiene corriente desde el interruptor de la pared y que el móvil está cerca. Si has usado Smart Life hace poco, pulsa Reenviar: la bombilla ignora a esta app hasta que se pone al día.</string>
     <string name="retry">Reenviar</string>
-    <string name="retry_done">Enviado. Si no cambia nada, pulsa Reenviar otra vez.</string>
+    <string name="retry_done">Enviado. Si alguna luz sigue sin responder, pulsa Reenviar otra vez.</string>
     <string name="guide_title">Cómo añadir una bombilla</string>
     <string name="guide_needs_title">Qué necesitas</string>
     <string name="guide_needs">Una bombilla Tuya que Smart Life controle por Bluetooth, sin Wi-Fi. Una cuenta gratuita de desarrollador de Tuya. Y, solo para la primera bombilla, un segundo móvil o tablet con Smart Life.</string>
+    <string name="guide_shortcut_title">Atajo con Home Assistant</string>
+    <string name="guide_shortcut">Si usas Home Assistant, su integración tuya-local te da la clave local sin cuenta de desarrollador. Elige la configuración asistida por la nube, escanea el código con Smart Life y elige la bombilla. La clave aparece en el formulario con los datos del dispositivo. No hace falta terminar de añadirla allí. Después, sáltate los pasos 2, 3 y 5.</string>
     <string name="guide_1_title">Empareja la bombilla con Smart Life</string>
     <string name="guide_1">Al emparejarla se crean las claves, así que hay que hacerlo una vez. Después no la resetees ni la vuelvas a emparejar: las claves cambiarían.</string>
     <string name="guide_2_title">Crea un proyecto en la web de Tuya</string>
@@ -108,7 +114,7 @@
     <string name="guide_6_title">Añádela aquí</string>
     <string name="guide_6">Pulsa Añadir y escribe el nombre, la clave local y la dirección MAC. Después sigue las instrucciones de la pantalla para detectar la bombilla.</string>
     <string name="guide_notes_title">Conviene saber</string>
-    <string name="guide_notes">La app muestra la última orden que envió. Si usas el interruptor de la pared o Smart Life, no se entera. Las claves se guardan solo en este móvil: trátalas como contraseñas y guarda una copia antes de desinstalar la app.</string>
+    <string name="guide_notes">Una luz solo cambia en la app cuando la bombilla contesta. Si después usas el interruptor de la pared o Smart Life, puede que la app no se entere. Las claves se guardan solo en este móvil: trátalas como contraseñas y guarda una copia antes de desinstalar la app.</string>
 
     <!-- Widget -->
     <string name="widget_description">Enciende y apaga cada luz con un toque</string>

@@ -3,7 +3,7 @@ package com.casa.luces
 import org.json.JSONObject
 
 /**
- * One bulb and the last order sent to it. [node], [sender] and [meshKey] are filled in by detection;
+ * One bulb and the last state it confirmed. [node], [sender] and [meshKey] are filled in by detection;
  * until then the bulb is listed but cannot be controlled.
  */
 data class Bulb(

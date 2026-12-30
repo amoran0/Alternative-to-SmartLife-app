@@ -83,8 +83,10 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         granted = hasPermission(this)
-        Lights.of(this).refresh()
+        Lights.of(this).run { visible = true; refresh() }
     }
+
+    override fun onPause() { super.onPause(); Lights.of(this).visible = false }
 
     override fun onStop() { super.onStop(); unregisterReceiver(bluetoothSwitch) }
 }

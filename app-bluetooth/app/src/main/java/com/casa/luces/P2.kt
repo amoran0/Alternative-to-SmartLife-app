@@ -74,8 +74,9 @@ object P2 {
         return byteArrayOf(header.toByte()) + head + xor(cipher, meshKey) + seal(header, head, cipher).toByte()
     }
 
-    fun command(sender: Int, node: Int, counter: Int, payload: ByteArray, localKey: ByteArray, meshKey: ByteArray) =
-        build(0x0B, 5, sender, node, counter, payload, localKey, meshKey)
+    /** With [answer], the bulb is asked to report its new state. */
+    fun command(sender: Int, node: Int, counter: Int, payload: ByteArray, localKey: ByteArray, meshKey: ByteArray, answer: Boolean = false) =
+        build(0x0B, if (answer) 6 else 5, sender, node, counter, payload, localKey, meshKey)
 
     /** Asks every bulb in the home to answer. It does not change the light. */
     fun ping(sender: Int, counter: Int, meshKey: ByteArray) =
@@ -83,14 +84,41 @@ object P2 {
 
     // ---- Frames we hear ----
 
-    /** Node of the bulb that sent this frame, or null if it is not a bulb of this home. */
-    fun reportingNode(f: ByteArray, meshKey: ByteArray): Int? {
+    /** Something a bulb says: the answer to a ping if [state] is null, or else its state. */
+    class Report(val node: Int, val counter: Int, val state: LightState?)
+
+    /** Reads a frame sent by a bulb, or returns null if it is not from this home or says nothing of interest. */
+    fun report(f: ByteArray, meshKey: ByteArray): Report? {
         if (f.size != FRAME_SIZE || f[0].toInt() and 0x80 != 0) return null
         if (u16(f, 3) != 0x8000 && u16(f, 3) != 0x8001) return null
         val cipher = xor(f.copyOfRange(9, 25), meshKey)
         if (seal(f[0].toInt(), f.copyOfRange(1, 9), cipher).toByte() != f[25]) return null
-        if (crc(decrypt(cipher, meshKey)).toByte() != f[8]) return null
-        return u16(f, 1)
+        val plain = decrypt(cipher, meshKey)
+        if (crc(plain).toByte() != f[8]) return null
+        val state = when (f[7].toInt()) {
+            2 -> if (plain[0].toInt() == 1) null else return null
+            7, 9, 10, 11 -> state(plain)
+            else -> return null
+        }
+        return Report(u16(f, 1), u16(f, 5), state)
+    }
+
+    private fun state(payload: ByteArray): LightState {
+        var s = LightState()
+        var i = 0
+        while (i + 1 < payload.size && payload[i].toInt() != 0) {
+            val size = payload[i + 1].toInt() and 0x0F
+            if (i + 2 + size > payload.size) break
+            var v = 0
+            for (k in 0 until size) v = (v shl 8) or (payload[i + 2 + k].toInt() and 0xFF)
+            when (payload[i].toInt()) {
+                1 -> s = s.copy(on = v != 0)
+                3 -> s = s.copy(brightness = v.coerceIn(10, 1000))
+                4 -> s = s.copy(tone = v.coerceIn(0, 1000))
+            }
+            i += 2 + size
+        }
+        return s
     }
 
     /**
@@ -125,11 +153,14 @@ object P2 {
 
     private fun power(on: Boolean) = flag(1, on)
 
-    fun turnOff() = power(false)
-
-    /** Turns on in white mode, which also leaves any color set from another app. Brightness is 10..1000. */
-    fun turnOn(brightness: Int) = power(true) + whiteMode + number(3, brightness)
-
-    /** Brightness is 10..1000. Tone goes from 0 (warm) to 1000 (cool). */
-    fun adjust(brightness: Int, tone: Int) = power(true) + number(3, brightness) + number(4, tone)
+    /** The order that leads to [s]. Only what is mentioned is sent, to disturb the light as little as possible. */
+    fun payload(s: LightState): ByteArray {
+        if (s.on == false) return power(false)
+        var p = if (s.on == true) power(true) else ByteArray(0)
+        // Switching on without a tone also leaves any color set from another app
+        if (s.on == true && s.tone == null) p += whiteMode
+        if (s.brightness != null) p += number(3, s.brightness)
+        if (s.tone != null) p += number(4, s.tone)
+        return p
+    }
 }

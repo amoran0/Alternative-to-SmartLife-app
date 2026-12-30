@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -95,11 +96,12 @@ fun Section(title: String) =
 fun whites(startX: Float = 0f, endX: Float = Float.POSITIVE_INFINITY) =
     Brush.horizontalGradient(listOf(0, 350, 650, 1000).map { Color(LightColor.ofTone(it)) }, startX, endX)
 
-/** Round on/off button: filled when the light is on. The caller decides what a tap does. */
+/** Round on/off button: filled when the light is on, with a turning ring while [waiting] for the bulb. The caller decides what a tap does. */
 @Composable
-fun PowerIcon(on: Boolean, ink: Color, background: Color, size: Dp, modifier: Modifier = Modifier) =
+fun PowerIcon(on: Boolean, waiting: Boolean, ink: Color, background: Color, size: Dp, modifier: Modifier = Modifier) =
     Box(modifier.size(size).clip(CircleShape).background(if (on) ink else ink.copy(alpha = .12f)), Alignment.Center) {
         Icon(painterResource(R.drawable.ic_power), null, Modifier.size(size * .44f), if (on) background else ink)
+        if (waiting) CircularProgressIndicator(Modifier.size(size * .84f).clearAndSetSemantics {}, if (on) background else ink, 3.dp)
     }
 
 /** The main action of a screen. On a lit panel, pass the colors of that panel. */

@@ -31,9 +31,15 @@ class Widget : AppWidgetProvider() {
             null -> null
         }
         if (problem != null) Toast.makeText(c, problem, Toast.LENGTH_LONG).show()
-        // The order stays on air for a few seconds: keep the process alive until it ends
-        val pending = goAsync()
-        Handler(Looper.getMainLooper()).postDelayed({ pending.finish() }, Lights.AIR_TIME + 300L)
+        // Keep the process alive until the bulb answers, or until it is clear that it will not
+        val result = goAsync()
+        var open = true
+        val finish = { if (open) { open = false; result.finish() } }
+        lights.whenIdle {
+            if (b.id in lights.silent.value) Toast.makeText(c, c.getString(R.string.silent_toast, b.name), Toast.LENGTH_LONG).show()
+            finish()
+        }
+        Handler(Looper.getMainLooper()).postDelayed(finish, 9_000)
     }
 
     companion object {
@@ -74,6 +80,8 @@ class Widget : AppWidgetProvider() {
             setTextViewText(R.id.tile_state, c.getString(when {
                 !b.detected -> R.string.state_pending
                 !ready -> R.string.widget_open
+                b.id in Lights.of(c).pending.value -> R.string.state_sending
+                b.id in Lights.of(c).silent.value -> R.string.state_silent
                 b.on -> R.string.state_on
                 else -> R.string.state_off
             }))

@@ -2,7 +2,6 @@
 <resources>
     <color name="base">#10151B</color>
     <color name="panel_off">#1E2731</color>
-    <color name="panel_off_alt">#26313D</color>
     <color name="ink">#F3F6F9</color>
     <color name="error">#FFB4A9</color>
 </resources>

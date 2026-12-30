@@ -2,6 +2,7 @@
 <resources>
     <!-- Bulb states and controls -->
     <string name="state_on">Encendida</string>
+    <string name="state_on_percent">Encendida, %1$d %%</string>
     <string name="state_off">Apagada</string>
     <string name="state_pending">Sin detectar</string>
     <string name="tone">Tono</string>
@@ -14,6 +15,7 @@
     <string name="tone_very_cool">muy frío</string>
 
     <!-- Home -->
+    <string name="my_lights">Mis luces</string>
     <string name="turn_all_on">Encender todo</string>
     <string name="turn_all_off">Apagar todo</string>
     <string name="add">Añadir</string>
@@ -82,7 +84,7 @@
     <string name="edit_details">Editar datos</string>
     <string name="detect_done">%1$s está lista</string>
     <string name="detect_done_text">Ya puedes controlarla desde este móvil, sin Smart Life ni internet.</string>
-    <string name="go_home">Ir a mis luces</string>
+    <string name="control_now">Controlarla ahora</string>
 
     <!-- Help -->
     <string name="retry_title">Si una luz no responde</string>

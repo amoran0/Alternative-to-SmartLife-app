@@ -13,11 +13,16 @@ android {
         targetSdk = 35
         versionCode = 4
         versionName = "2.0"
+        resourceConfigurations += listOf("en", "es")
     }
     buildFeatures { compose = true }
+    // Keep the app small: drop the libraries' other languages and the metadata that nothing reads at run time
+    dependenciesInfo { includeInApk = false }
+    packaging { resources.excludes += listOf("kotlin/**", "META-INF/**", "DebugProbesKt.bin", "kotlin-tooling-metadata.json") }
     buildTypes {
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             signingConfig = signingConfigs.getByName("debug") // Sideloaded app: use your own key to publish it
         }

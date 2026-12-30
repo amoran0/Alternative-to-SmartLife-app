@@ -16,26 +16,27 @@ class Learner(private val localKey: ByteArray, private val knownMeshKey: ByteArr
         private set
     private val heard = HashMap<Triple<Int, Int, Boolean>, ByteArray>()
     private val misfits = HashSet<Int>()
+    private val rejected = HashSet<Pair<Int, Int>>()
 
     fun offer(frame: ByteArray): Found? {
         val s = P2.switchCommand(frame, localKey) ?: return null
+        val bulb = s.sender to s.node
+        if (bulb in rejected) return null
+        val opposite = heard[Triple(s.sender, s.node, !s.on)]
         val key = s.meshKey
-        if (key == null) {
+        if (key != null && (knownMeshKey?.contentEquals(key) == true || opposite?.contentEquals(key) == true))
+            return Found(s.node, s.sender, s.counter, key)
+        if (opposite != null) {
+            // A wrong key can fit one of the two orders by chance (1 in 256), but then the other gives it away
+            heard.clear(); rejected += bulb; hint = Hint.WRONG_KEY
+        } else if (key != null) {
+            heard[Triple(s.sender, s.node, s.on)] = key
+            hint = if (s.on) Hint.HEARD_ON else Hint.HEARD_OFF
+        } else {
             // The same command is repeated many times on air, so count different ones only
             misfits += s.counter
             if (misfits.size >= 2 && heard.isEmpty()) hint = Hint.WRONG_KEY
-            return null
         }
-        val opposite = heard[Triple(s.sender, s.node, !s.on)]
-        if (knownMeshKey?.contentEquals(key) == true || opposite?.contentEquals(key) == true)
-            return Found(s.node, s.sender, s.counter, key)
-        if (opposite != null) {
-            // Both checksums passed by chance, but the results disagree: the local key is not this bulb's
-            heard.clear(); hint = Hint.WRONG_KEY
-            return null
-        }
-        heard[Triple(s.sender, s.node, s.on)] = key
-        hint = if (s.on) Hint.HEARD_ON else Hint.HEARD_OFF
         return null
     }
 }

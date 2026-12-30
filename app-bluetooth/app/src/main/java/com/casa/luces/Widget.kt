@@ -8,64 +8,91 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.widget.RemoteViews
 import android.widget.Toast
 
-/** Widget con las dos luces: un toque enciende o apaga. */
+/** Home screen widget: one tile per bulb, one tap to turn it on or off. */
 class Widget : AppWidgetProvider() {
-    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) = pintar(c)
+    override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) = update(c)
+    override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, options: Bundle) = update(c)
 
     override fun onReceive(c: Context, i: Intent) {
-        if (i.action != TOCAR) return super.onReceive(c, i)
-        val luces = Luces.de(c)
-        val id = i.data?.schemeSpecificPart ?: return
-        val b = luces.bombillas.value.firstOrNull { it.id == id } ?: return
-        luces.encender(id, !b.encendida)
-        luces.aviso.value?.let { Toast.makeText(c, it, Toast.LENGTH_LONG).show() }
-        // El anuncio dura unos segundos: se mantiene vivo el proceso hasta que termine
-        val fin = goAsync()
-        Handler(Looper.getMainLooper()).postDelayed({ fin.finish() }, Luces.DURACION + 300L)
+        if (i.action != TOGGLE) return super.onReceive(c, i)
+        val lights = Lights.of(c)
+        val b = lights.find(i.data?.schemeSpecificPart ?: return) ?: return update(c)
+        lights.setOn(b.id, !b.on)
+        val problem = when (lights.problem.value) {
+            Problem.BLUETOOTH_OFF -> R.string.bluetooth_off
+            Problem.UNSUPPORTED -> R.string.bluetooth_unsupported
+            Problem.SEND_FAILED -> R.string.send_failed
+            null -> null
+        }
+        if (problem != null) Toast.makeText(c, problem, Toast.LENGTH_LONG).show()
+        // The order stays on air for a few seconds: keep the process alive until it ends
+        val pending = goAsync()
+        Handler(Looper.getMainLooper()).postDelayed({ pending.finish() }, Lights.AIR_TIME + 300L)
     }
 
     companion object {
-        private const val TOCAR = "com.casa.luces.TOCAR"
-        private val huecos = listOf(
-            Hueco("lampara", R.id.zona1, R.id.fondo1, R.id.icono1, R.id.nombre1, R.id.estado1),
-            Hueco("techo", R.id.zona2, R.id.fondo2, R.id.icono2, R.id.nombre2, R.id.estado2))
+        private const val TOGGLE = "com.casa.luces.TOGGLE"
 
-        private class Hueco(val id: String, val zona: Int, val fondo: Int, val icono: Int, val nombre: Int, val estado: Int)
-
-        fun pintar(c: Context) {
+        fun update(c: Context) {
             val m = AppWidgetManager.getInstance(c) ?: return
-            val ids = m.getAppWidgetIds(ComponentName(c, Widget::class.java))
-            if (ids.isEmpty()) return
-            val v = RemoteViews(c.packageName, R.layout.widget)
-            val abrir = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-            for (h in huecos) {
-                val b = Luces.de(c).de(h.id)
-                val listo = b.nodo != 0 && conPermiso(c)
-                v.setTextViewText(h.nombre, b.nombre)
-                v.setTextViewText(h.estado, when { b.nodo == 0 -> "Sin detectar"; !listo -> "Abre la app"; b.encendida -> "Encendida"; else -> "Apagada" })
-                if (b.encendida) {
-                    val f = Luz.fondo(b, c.getColor(R.color.apagada)); val t = Luz.tinta(f)
-                    v.setInt(h.fondo, "setColorFilter", f); v.setInt(h.icono, "setColorFilter", t)
-                    v.setTextColor(h.nombre, t); v.setTextColor(h.estado, t)
-                } else if (Build.VERSION.SDK_INT >= 31) {
-                    // Por recurso: así cambia solo cuando el móvil pasa a modo oscuro
-                    v.setColor(h.fondo, "setColorFilter", R.color.apagada); v.setColor(h.icono, "setColorFilter", R.color.tinta)
-                    v.setColor(h.nombre, "setTextColor", R.color.tinta); v.setColor(h.estado, "setTextColor", R.color.tinta)
-                } else {
-                    val t = c.getColor(R.color.tinta)
-                    v.setInt(h.fondo, "setColorFilter", c.getColor(R.color.apagada)); v.setInt(h.icono, "setColorFilter", t)
-                    v.setTextColor(h.nombre, t); v.setTextColor(h.estado, t)
+            for (id in m.getAppWidgetIds(ComponentName(c, Widget::class.java))) {
+                val size = m.getAppWidgetOptions(id)
+                val columns = if (size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) >= 220) 2 else 1
+                val rows = (size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 56) / 56).coerceAtLeast(1)
+                val root = RemoteViews(c.packageName, R.layout.widget)
+                root.removeAllViews(android.R.id.background)
+                // As many bulbs as fit; making the widget taller shows more
+                val tiles = Lights.of(c).bulbs.value.take(columns * rows).map { tile(c, it) }.ifEmpty { listOf(emptyTile(c)) }
+                for (line in tiles.chunked(columns)) {
+                    val row = RemoteViews(c.packageName, R.layout.widget_row)
+                    row.removeAllViews(R.id.row)
+                    line.forEach { row.addView(R.id.row, it) }
+                    root.addView(android.R.id.background, row)
                 }
-                val tocar = Intent(c, Widget::class.java).setAction(TOCAR).setData(Uri.fromParts("luz", h.id, null))
-                v.setOnClickPendingIntent(h.zona, if (listo)
-                    PendingIntent.getBroadcast(c, 0, tocar, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) else abrir)
+                m.updateAppWidget(id, root)
             }
-            m.updateAppWidget(ids, v)
+        }
+
+        private fun openApp(c: Context) =
+            PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+
+        private fun emptyTile(c: Context) = RemoteViews(c.packageName, R.layout.widget_tile).apply {
+            setTextViewText(R.id.tile_name, c.getString(R.string.add_bulb))
+            setTextViewText(R.id.tile_state, c.getString(R.string.widget_open))
+            setOnClickPendingIntent(R.id.tile, openApp(c))
+        }
+
+        private fun tile(c: Context, b: Bulb) = RemoteViews(c.packageName, R.layout.widget_tile).apply {
+            val ready = b.detected && hasPermission(c)
+            setTextViewText(R.id.tile_name, b.name)
+            setTextViewText(R.id.tile_state, c.getString(when {
+                !b.detected -> R.string.state_pending
+                !ready -> R.string.widget_open
+                b.on -> R.string.state_on
+                else -> R.string.state_off
+            }))
+            if (b.on && ready) {
+                val background = LightColor.background(b, c.getColor(R.color.panel_off)); val ink = LightColor.ink(background)
+                setInt(R.id.tile_background, "setColorFilter", background); setInt(R.id.tile_icon, "setColorFilter", ink)
+                setTextColor(R.id.tile_name, ink); setTextColor(R.id.tile_state, ink)
+            } else if (Build.VERSION.SDK_INT >= 31) {
+                // Set by resource, so the launcher changes them by itself between light and dark mode
+                setColor(R.id.tile_background, "setColorFilter", R.color.panel_off); setColor(R.id.tile_icon, "setColorFilter", R.color.ink)
+                setColor(R.id.tile_name, "setTextColor", R.color.ink); setColor(R.id.tile_state, "setTextColor", R.color.ink)
+            } else {
+                val ink = c.getColor(R.color.ink)
+                setInt(R.id.tile_background, "setColorFilter", c.getColor(R.color.panel_off)); setInt(R.id.tile_icon, "setColorFilter", ink)
+                setTextColor(R.id.tile_name, ink); setTextColor(R.id.tile_state, ink)
+            }
+            val toggle = Intent(c, Widget::class.java).setAction(TOGGLE).setData(Uri.fromParts("bulb", b.id, null))
+            setOnClickPendingIntent(R.id.tile, if (ready)
+                PendingIntent.getBroadcast(c, 0, toggle, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) else openApp(c))
         }
     }
 }

@@ -1,0 +1,21 @@
+# Privado: claves de las bombillas y del proyecto de Tuya
+.env
+claves_bombillas.txt
+
+# La app compilada lleva las claves dentro
+*.apk
+*.aab
+
+# Generado al compilar (también contiene las claves)
+build/
+.gradle/
+.kotlin/
+
+# Propio de cada PC
+local.properties
+.idea/
+*.iml
+
+# Firmas
+*.jks
+*.keystore

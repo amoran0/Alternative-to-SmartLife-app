@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bulb states and controls -->
+    <string name="state_on">Encendida</string>
+    <string name="state_off">Apagada</string>
+    <string name="state_pending">Sin detectar</string>
+    <string name="tone">Tono</string>
+    <string name="brightness">Brillo</string>
+    <string name="percent">%1$d %%</string>
+    <string name="tone_very_warm">muy cálido</string>
+    <string name="tone_warm">cálido</string>
+    <string name="tone_neutral">neutro</string>
+    <string name="tone_cool">frío</string>
+    <string name="tone_very_cool">muy frío</string>
+
+    <!-- Home -->
+    <string name="turn_all_on">Encender todo</string>
+    <string name="turn_all_off">Apagar todo</string>
+    <string name="add">Añadir</string>
+    <string name="help">Ayuda</string>
+    <string name="edit_bulb">Editar %1$s</string>
+    <string name="detect">Detectar</string>
+    <string name="pending_text">La app todavía tiene que encontrar esta bombilla por Bluetooth para poder controlarla.</string>
+    <string name="empty_title">Añade tu primera bombilla</string>
+    <string name="empty_text">Necesitas su clave local, que da Tuya después de emparejar la bombilla con Smart Life. La guía explica todos los pasos.</string>
+    <string name="add_bulb">Añadir bombilla</string>
+    <string name="open_guide">Guía de instalación</string>
+
+    <!-- Notices -->
+    <string name="need_nearby">La app necesita el permiso de dispositivos cercanos para llegar a las bombillas por Bluetooth.</string>
+    <string name="need_location">En esta versión de Android, la app necesita el permiso de ubicación para usar el Bluetooth. Nunca consulta dónde estás.</string>
+    <string name="give_permission">Dar permiso</string>
+    <string name="bluetooth_off">El Bluetooth está apagado y las órdenes no llegan a las bombillas.</string>
+    <string name="turn_on_bluetooth">Encender Bluetooth</string>
+    <string name="bluetooth_unsupported">Este móvil no puede emitir anuncios Bluetooth, que es como reciben las órdenes estas bombillas.</string>
+    <string name="send_failed">El Bluetooth no ha podido enviar la última orden. Vuelve a intentarlo.</string>
+
+    <!-- Add and edit -->
+    <string name="back">Volver</string>
+    <string name="edit_title">Editar bombilla</string>
+    <string name="name">Nombre</string>
+    <string name="name_error">Ponle un nombre a la bombilla</string>
+    <string name="local_key">Clave local</string>
+    <string name="local_key_help">16 caracteres. Tuya da una por bombilla</string>
+    <string name="local_key_error">La clave local tiene 16 caracteres exactos, sin acentos</string>
+    <string name="mac">Dirección MAC (opcional)</string>
+    <string name="mac_help">En Smart Life: abre la bombilla, lápiz, Información del dispositivo</string>
+    <string name="mac_error">Una dirección MAC tiene esta forma: AA:BB:CC:00:11:22</string>
+    <string name="mesh_show">Ya tengo los datos de la red</string>
+    <string name="mesh_title">Datos de la red</string>
+    <string name="mesh_text">Se rellenan solos al detectar la bombilla. Escríbelos solo si ya los tienes.</string>
+    <string name="mesh_key">Clave de la red</string>
+    <string name="mesh_key_help">32 dígitos hexadecimales. Otros proyectos la llaman beacon key</string>
+    <string name="mesh_key_error">La clave de la red tiene 32 dígitos, del 0 al 9 y de la A a la F</string>
+    <string name="node">Nodo</string>
+    <string name="node_help">Hexadecimal, por ejemplo 0007</string>
+    <string name="node_error">El nodo va de 0001 a 7FFF</string>
+    <string name="sender">Emisor</string>
+    <string name="sender_help">Hexadecimal. Déjalo vacío si no lo sabes</string>
+    <string name="sender_error">El emisor va de 0001 a FFFF</string>
+    <string name="save">Guardar</string>
+    <string name="save_and_detect">Guardar y detectar</string>
+    <string name="detect_again">Detectar de nuevo</string>
+    <string name="delete">Eliminar bombilla</string>
+    <string name="delete_title">¿Eliminar %1$s?</string>
+    <string name="delete_text">Se borrará su clave local de este móvil. La bombilla no cambia.</string>
+    <string name="cancel">Cancelar</string>
+
+    <!-- Detection -->
+    <string name="detect_title">Detectar %1$s</string>
+    <string name="detect_near">Enciende la bombilla desde el interruptor de la pared y ten este móvil cerca.</string>
+    <string name="detect_first">En otro móvil o tablet, abre Smart Life y apaga y enciende esta bombilla, esperando un par de segundos cada vez.</string>
+    <string name="detect_first_why">Tiene que ser otro aparato: un móvil no puede oír las órdenes que envía él mismo. Cuando haya una bombilla detectada, para las siguientes basta con su dirección MAC.</string>
+    <string name="detect_auto">La bombilla debería contestar sola en unos segundos.</string>
+    <string name="detect_auto_else">Si no lo hace, apágala y enciéndela con Smart Life desde otro móvil o tablet.</string>
+    <string name="hint_listening">Escuchando…</string>
+    <string name="hint_heard_on">He oído la orden de encender. Ahora apágala.</string>
+    <string name="hint_heard_off">He oído la orden de apagar. Ahora enciéndela.</string>
+    <string name="hint_wrong_key">Se oye a Smart Life, pero sus órdenes no encajan con esta clave local. Comprueba la clave y que estás usando esta bombilla y no otra.</string>
+    <string name="detect_failed">Android no ha dejado escuchar a la app. Espera medio minuto y vuelve a intentarlo.</string>
+    <string name="try_again">Reintentar</string>
+    <string name="edit_details">Editar datos</string>
+    <string name="detect_done">%1$s está lista</string>
+    <string name="detect_done_text">Ya puedes controlarla desde este móvil, sin Smart Life ni internet.</string>
+    <string name="go_home">Ir a mis luces</string>
+
+    <!-- Help -->
+    <string name="retry_title">Si una luz no responde</string>
+    <string name="retry_text">Comprueba que tiene corriente desde el interruptor de la pared y que el móvil está cerca. Si has usado Smart Life hace poco, pulsa Reenviar: la bombilla ignora a esta app hasta que se pone al día.</string>
+    <string name="retry">Reenviar</string>
+    <string name="retry_done">Enviado. Si no cambia nada, pulsa Reenviar otra vez.</string>
+    <string name="guide_title">Cómo añadir una bombilla</string>
+    <string name="guide_needs_title">Qué necesitas</string>
+    <string name="guide_needs">Una bombilla Tuya que Smart Life controle por Bluetooth, sin Wi-Fi. Una cuenta gratuita de desarrollador de Tuya. Y, solo para la primera bombilla, un segundo móvil o tablet con Smart Life.</string>
+    <string name="guide_1_title">Empareja la bombilla con Smart Life</string>
+    <string name="guide_1">Al emparejarla se crean las claves, así que hay que hacerlo una vez. Después no la resetees ni la vuelvas a emparejar: las claves cambiarían.</string>
+    <string name="guide_2_title">Crea un proyecto en la web de Tuya</string>
+    <string name="guide_2">Regístrate en la web para desarrolladores, que no comparte cuenta con Smart Life. Entra en Cloud y crea un proyecto (Create Cloud Project). Elige Smart Home como método de desarrollo y el centro de datos de tu región; en España, Central Europe.</string>
+    <string name="guide_2_button">Abrir la web de Tuya</string>
+    <string name="guide_3_title">Vincula tu cuenta de Smart Life</string>
+    <string name="guide_3">En el proyecto, entra en Devices, Link App Account, Add App Account. Escanea el código que aparece desde la pestaña Yo de Smart Life.</string>
+    <string name="guide_4_title">Apunta los datos de la bombilla</string>
+    <string name="guide_4">En Smart Life, abre la bombilla, pulsa el lápiz y luego Información del dispositivo. Copia el ID virtual y la dirección MAC.</string>
+    <string name="guide_5_title">Consigue la clave local</string>
+    <string name="guide_5">En la web, entra en Cloud, API Explorer, y busca Query Device Details en la gestión de dispositivos. Pega el ID virtual y ejecútalo. En la respuesta aparece local_key: esos 16 caracteres son la clave local.</string>
+    <string name="guide_6_title">Añádela aquí</string>
+    <string name="guide_6">Pulsa Añadir y escribe el nombre, la clave local y la dirección MAC. Después sigue las instrucciones de la pantalla para detectar la bombilla.</string>
+    <string name="guide_notes_title">Conviene saber</string>
+    <string name="guide_notes">La app muestra la última orden que envió. Si usas el interruptor de la pared o Smart Life, no se entera. Las claves se guardan solo en este móvil: trátalas como contraseñas y guarda una copia antes de desinstalar la app.</string>
+
+    <!-- Widget -->
+    <string name="widget_description">Enciende y apaga cada luz con un toque</string>
+    <string name="widget_open">Abre la app</string>
+    <string name="widget_sample">Salón</string>
+</resources>

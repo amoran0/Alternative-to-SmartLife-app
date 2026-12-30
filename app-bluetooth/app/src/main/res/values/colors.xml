@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="base">#EEF2F5</color>
-    <color name="apagada">#CFD8E0</color>
-    <color name="apagada2">#C3CDD7</color>
-    <color name="tinta">#14181D</color>
+    <color name="panel_off">#CFD8E0</color>
+    <color name="panel_off_alt">#C3CDD7</color>
+    <color name="ink">#14181D</color>
+    <color name="error">#A3241B</color>
+    <color name="launcher_background">#14181D</color>
 </resources>

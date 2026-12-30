@@ -1,5 +1,118 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Luces</string>
-    <string name="widget_desc">Enciende y apaga cada luz con un toque</string>
+    <string name="app_name" translatable="false">Luces</string>
+    <string name="tuya_url" translatable="false">https://platform.tuya.com/cloud/</string>
+
+    <!-- Bulb states and controls -->
+    <string name="state_on">On</string>
+    <string name="state_off">Off</string>
+    <string name="state_pending">Not detected yet</string>
+    <string name="tone">Tone</string>
+    <string name="brightness">Brightness</string>
+    <string name="percent">%1$d%%</string>
+    <string name="tone_very_warm">very warm</string>
+    <string name="tone_warm">warm</string>
+    <string name="tone_neutral">neutral</string>
+    <string name="tone_cool">cool</string>
+    <string name="tone_very_cool">very cool</string>
+
+    <!-- Home -->
+    <string name="turn_all_on">Turn all on</string>
+    <string name="turn_all_off">Turn all off</string>
+    <string name="add">Add</string>
+    <string name="help">Help</string>
+    <string name="edit_bulb">Edit %1$s</string>
+    <string name="detect">Detect</string>
+    <string name="pending_text">The app still needs to find this bulb over Bluetooth before it can control it.</string>
+    <string name="empty_title">Add your first bulb</string>
+    <string name="empty_text">You need its local key, which Tuya gives you after pairing the bulb with Smart Life. The guide explains every step.</string>
+    <string name="add_bulb">Add bulb</string>
+    <string name="open_guide">Installation guide</string>
+
+    <!-- Notices -->
+    <string name="need_nearby">The app needs the Nearby devices permission to reach the bulbs over Bluetooth.</string>
+    <string name="need_location">On this version of Android, the app needs the location permission to use Bluetooth. It never reads where you are.</string>
+    <string name="give_permission">Give permission</string>
+    <string name="bluetooth_off">Bluetooth is off, so orders cannot reach the bulbs.</string>
+    <string name="turn_on_bluetooth">Turn on Bluetooth</string>
+    <string name="bluetooth_unsupported">This phone cannot send Bluetooth advertisements, which is how these bulbs receive orders.</string>
+    <string name="send_failed">Bluetooth could not send the last order. Try it again.</string>
+
+    <!-- Add and edit -->
+    <string name="back">Back</string>
+    <string name="edit_title">Edit bulb</string>
+    <string name="name">Name</string>
+    <string name="name_error">Give the bulb a name</string>
+    <string name="local_key">Local key</string>
+    <string name="local_key_help">16 characters. Tuya gives you one per bulb</string>
+    <string name="local_key_error">The local key has exactly 16 characters, without accents</string>
+    <string name="mac">MAC address (optional)</string>
+    <string name="mac_help">In Smart Life: open the bulb, pencil, Device information</string>
+    <string name="mac_error">A MAC address looks like AA:BB:CC:00:11:22</string>
+    <string name="mesh_show">I already know the mesh data</string>
+    <string name="mesh_title">Mesh data</string>
+    <string name="mesh_text">Detection fills this in. Type it only if you already have it.</string>
+    <string name="mesh_key">Mesh key</string>
+    <string name="mesh_key_help">32 hexadecimal digits. Other projects call it beacon key</string>
+    <string name="mesh_key_error">The mesh key has 32 digits from 0 to 9 and A to F</string>
+    <string name="node">Node</string>
+    <string name="node_help">Hexadecimal, for example 0007</string>
+    <string name="node_error">The node goes from 0001 to 7FFF</string>
+    <string name="sender">Sender</string>
+    <string name="sender_help">Hexadecimal. Leave it empty if you do not know it</string>
+    <string name="sender_error">The sender goes from 0001 to FFFF</string>
+    <string name="save">Save</string>
+    <string name="save_and_detect">Save and detect</string>
+    <string name="detect_again">Detect again</string>
+    <string name="delete">Delete bulb</string>
+    <string name="delete_title">Delete %1$s?</string>
+    <string name="delete_text">Its local key will be erased from this phone. The bulb itself does not change.</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Detection -->
+    <string name="detect_title">Detect %1$s</string>
+    <string name="detect_near">Turn the bulb on at the wall switch and keep this phone near it.</string>
+    <string name="detect_first">On another phone or tablet, open Smart Life and turn this bulb off and on, waiting a couple of seconds each time.</string>
+    <string name="detect_first_why">It has to be another device: a phone cannot hear the orders it sends itself. Once one bulb is detected, the next ones only need their MAC address.</string>
+    <string name="detect_auto">The bulb should answer on its own in a few seconds.</string>
+    <string name="detect_auto_else">If it does not, turn it off and on with Smart Life from another phone or tablet.</string>
+    <string name="hint_listening">Listening…</string>
+    <string name="hint_heard_on">Heard it turn on. Now turn it off.</string>
+    <string name="hint_heard_off">Heard it turn off. Now turn it on.</string>
+    <string name="hint_wrong_key">Smart Life can be heard, but its orders do not match this local key. Check the key, and that you are switching this bulb and not another one.</string>
+    <string name="detect_failed">Android did not let the app listen. Wait half a minute and try again.</string>
+    <string name="try_again">Try again</string>
+    <string name="edit_details">Edit details</string>
+    <string name="detect_done">%1$s is ready</string>
+    <string name="detect_done_text">You can now control it from this phone, without Smart Life or internet.</string>
+    <string name="go_home">Go to my lights</string>
+
+    <!-- Help -->
+    <string name="retry_title">If a light does not respond</string>
+    <string name="retry_text">Check that it has power at the wall switch and that the phone is near it. If you have used Smart Life recently, tap Resend: the bulb ignores this app until it catches up.</string>
+    <string name="retry">Resend</string>
+    <string name="retry_done">Sent. If nothing changes, tap Resend once more.</string>
+    <string name="guide_title">How to add a bulb</string>
+    <string name="guide_needs_title">What you need</string>
+    <string name="guide_needs">A Tuya bulb that Smart Life controls over Bluetooth, without Wi-Fi. A free Tuya developer account. And, for the first bulb only, a second phone or tablet with Smart Life.</string>
+    <string name="guide_1_title">Pair the bulb with Smart Life</string>
+    <string name="guide_1">Pairing creates the keys, so it has to be done once. Do not reset or pair the bulb again afterwards: the keys would change.</string>
+    <string name="guide_2_title">Create a project on Tuya\'s website</string>
+    <string name="guide_2">Sign up on the developer website, which does not share its account with Smart Life. Open Cloud and create a cloud project. Choose Smart Home as the development method and the data center of your region.</string>
+    <string name="guide_2_button">Open Tuya\'s website</string>
+    <string name="guide_3_title">Link your Smart Life account</string>
+    <string name="guide_3">In the project, open Devices, Link App Account, Add App Account. Scan the code that appears from the Me tab of Smart Life.</string>
+    <string name="guide_4_title">Note the bulb\'s details</string>
+    <string name="guide_4">In Smart Life, open the bulb, tap the pencil and then Device information. Copy the Virtual ID and the MAC address.</string>
+    <string name="guide_5_title">Get the local key</string>
+    <string name="guide_5">On the website, open Cloud, API Explorer, and find Query Device Details under device management. Paste the Virtual ID and run it. The answer contains local_key: those 16 characters are the local key.</string>
+    <string name="guide_6_title">Add it here</string>
+    <string name="guide_6">Tap Add and type the name, the local key and the MAC address. Then follow the instructions on screen to detect the bulb.</string>
+    <string name="guide_notes_title">Good to know</string>
+    <string name="guide_notes">The app shows the last order it sent. If you use the wall switch or Smart Life, it does not find out. The keys are stored only on this phone: treat them like passwords, and keep a copy before uninstalling the app.</string>
+
+    <!-- Widget -->
+    <string name="widget_description">Turn each light on and off with one tap</string>
+    <string name="widget_open">Open the app</string>
+    <string name="widget_sample">Living room</string>
 </resources>

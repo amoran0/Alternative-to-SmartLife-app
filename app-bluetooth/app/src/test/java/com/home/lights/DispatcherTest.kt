@@ -1,4 +1,4 @@
-package com.casa.luces
+package com.home.lights
 
 import org.junit.Assert.*
 import org.junit.Test
@@ -11,6 +11,9 @@ class DispatcherTest {
         }
         val log = ArrayList<String>()
         var now = 0L
+        /** Something to do when the first ping goes out. */
+        var onPing: (() -> Unit)? = null
+        val times = HashMap<String, Long>()
         private var due: Pair<Long, () -> Unit>? = null
         private val replies = ArrayList<() -> Unit>()
         val d = Dispatcher(this)
@@ -22,11 +25,12 @@ class DispatcherTest {
             b.on = state.on ?: b.on; b.brightness = state.brightness ?: b.brightness; b.orders++
             if (answer && b.answers) replies += { d.reported(id, LightState(b.on, b.brightness)) }
         }
-        override fun ping(ids: Set<String>) { log += "ping"; bulbs.filter { it.powered }.forEach { b -> replies += { d.answeredPing(b.id) } } }
+        override fun ping(ids: Set<String>) { log += "ping"; onPing?.let { replies += it; onPing = null }; bulbs.filter { it.powered }.forEach { b -> replies += { d.answeredPing(b.id) } } }
         override fun silence() { log += "silence" }
         override fun schedule(ms: Long, then: () -> Unit) { due = now + ms to then }
         override fun cancel() { due = null }
-        override fun confirmed(id: String, state: LightState) { log += "$id ok ${state.on}" }
+        override fun now() = now
+        override fun confirmed(id: String, state: LightState) { times[id] = now; log += "$id ok ${state.on}" }
         override fun failed(id: String) { log += "$id failed" }
         override fun changed() {}
 
@@ -85,6 +89,29 @@ class DispatcherTest {
         val w = World(World.Bulb("a", powered = false), World.Bulb("b"), World.Bulb("c", answers = false))
         listOf("a", "b", "c").forEach { w.d.submit(it, off) }; w.run()
         assertEquals(setOf("a failed", "b ok false", "c ok false"), w.results().toSet()); assertEquals(3, w.results().size)
+    }
+
+    @Test fun bulbWithoutPowerHardlyDelaysAnother() {
+        val w = World(World.Bulb("a", powered = false), World.Bulb("b"))
+        w.d.submit("a", off); w.d.submit("b", off); w.run()
+        assertEquals(setOf("a failed", "b ok false"), w.results().toSet())
+        assertTrue("${w.times}", w.times["b"]!! <= Dispatcher.TURN_TIME + 200)
+    }
+
+    @Test fun newOrderGoesOutAtOnceWhileAnotherBulbIsBeingLookedFor() {
+        val w = World(World.Bulb("a", powered = false), World.Bulb("b"))
+        var asked = 0L
+        w.onPing = { asked = w.now; w.d.submit("b", on) }
+        w.d.submit("a", off); w.run()
+        assertEquals(setOf("a failed", "b ok true"), w.results().toSet())
+        assertEquals(200, w.times["b"]!! - asked)
+    }
+
+    @Test fun tenBulbsWithoutPowerDoNotStopTheEleventh() {
+        val w = World(*Array(10) { World.Bulb("x$it", powered = false) }, World.Bulb("b"))
+        repeat(10) { w.d.submit("x$it", off) }; w.d.submit("b", off); w.run()
+        assertEquals(11, w.results().size); assertTrue("b ok false" in w.results())
+        assertTrue("${w.times}", w.times["b"]!! <= 10 * Dispatcher.TURN_TIME + 200)
     }
 
     @Test fun newOrderReplacesTheOneOnAir() {

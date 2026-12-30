@@ -1,4 +1,4 @@
-package com.casa.luces
+package com.home.lights
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
@@ -122,10 +122,10 @@ class Lights private constructor(private val context: Context) {
         dispatcher.submit(b.id, state)
     }
 
-    private val whenIdle = ArrayList<() -> Unit>()
+    private val whenQuiet = ArrayList<() -> Unit>()
 
-    /** Runs [then] once every order has been answered or given up on. */
-    fun whenIdle(then: () -> Unit) { if (dispatcher.pending.isEmpty()) then() else whenIdle += then }
+    /** Runs [then] once there are no orders left to answer and the app has stopped listening. */
+    fun whenQuiet(then: () -> Unit) { whenQuiet += then; rest() }
 
     private val dispatcher: Dispatcher = Dispatcher(object : Dispatcher.Air {
         private val token = Any()
@@ -147,6 +147,7 @@ class Lights private constructor(private val context: Context) {
         override fun silence() { stopSending("order"); stopSending("ping") }
         override fun schedule(ms: Long, then: () -> Unit) { cancel(); handler.postAtTime(then, token, SystemClock.uptimeMillis() + ms) }
         override fun cancel() = handler.removeCallbacksAndMessages(token)
+        override fun now() = SystemClock.uptimeMillis()
         override fun confirmed(id: String, state: LightState) = apply(id, state)
 
         override fun failed(id: String) {
@@ -158,11 +159,7 @@ class Lights private constructor(private val context: Context) {
         override fun changed() {
             _pending.value = dispatcher.pending
             if (!visible) Widget.update(context)
-            if (_pending.value.isEmpty()) {
-                val done = ArrayList(whenIdle); whenIdle.clear()
-                rest()
-                done.forEach { it() }
-            }
+            if (_pending.value.isEmpty()) rest()
         }
     })
 
@@ -246,9 +243,13 @@ class Lights private constructor(private val context: Context) {
     /** False if Android gives us no results, as happens before version 12 when only the widget is in use. */
     private var hearing = false
     private val stopListening = Runnable {
-        val callback = scan ?: return@Runnable
-        scan = null
-        runCatching { bluetooth()?.bluetoothLeScanner?.stopScan(callback) }
+        scan?.let { callback ->
+            scan = null
+            runCatching { bluetooth()?.bluetoothLeScanner?.stopScan(callback) }
+        }
+        val done = ArrayList(whenQuiet)
+        whenQuiet.clear()
+        done.forEach { it() }
     }
 
     /** Starts listening to the bulbs, or keeps doing it. */
@@ -283,11 +284,18 @@ class Lights private constructor(private val context: Context) {
         return true
     }
 
-    /** Stops listening if there is nothing left to wait for. On screen it lingers, as Android limits how often a scan can start. */
+    /**
+     * Stops listening if there is nothing left to wait for. While the app or the widget is in use it lingers,
+     * because Android only lets a scan start five times every 30 seconds.
+     */
     private fun rest() {
         if (detecting != null || dispatcher.pending.isNotEmpty()) return
         handler.removeCallbacks(stopListening)
-        if (visible) handler.postDelayed(stopListening, 10_000) else stopListening.run()
+        when {
+            visible -> handler.postDelayed(stopListening, 10_000)
+            whenQuiet.isNotEmpty() -> handler.postDelayed(stopListening, 6_000)
+            else -> stopListening.run()
+        }
     }
 
     /** Counters of the last reports, to tell a new one from a late copy relayed by another bulb. */
@@ -366,7 +374,7 @@ class Lights private constructor(private val context: Context) {
     }
 
     companion object {
-        private const val TAG = "Luces"
+        private const val TAG = "Lights"
         /** Used only when the mesh data is typed by hand without a sender; other projects report it works. */
         private const val DEFAULT_SENDER = 0x8001
         /** The longest a frame stays on air, in milliseconds. Same as Smart Life. */

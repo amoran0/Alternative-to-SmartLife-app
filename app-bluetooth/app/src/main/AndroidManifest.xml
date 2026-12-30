@@ -7,9 +7,11 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <!-- To stay awake for a few seconds after a tap on the widget, until the bulb answers -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
     <application android:allowBackup="false" android:label="@string/app_name" android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher" android:theme="@style/Theme.Luces" android:supportsRtl="true">
+        android:roundIcon="@mipmap/ic_launcher" android:theme="@style/Theme.Lights" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -21,5 +23,9 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
         </receiver>
+        <service android:name=".WidgetTap" android:exported="false" android:foregroundServiceType="shortService" />
+        <activity android:name=".WidgetSetup" android:exported="false" android:taskAffinity="" android:excludeFromRecents="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
     </application>
 </manifest>

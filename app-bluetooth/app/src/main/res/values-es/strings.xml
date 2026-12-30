@@ -7,7 +7,6 @@
     <string name="state_sending">Enviando…</string>
     <string name="state_silent">No responde</string>
     <string name="silent_text">La bombilla no ha contestado, así que aquí no ha cambiado nada. Comprueba que tiene corriente y que el móvil está cerca.</string>
-    <string name="silent_toast">%1$s no responde</string>
     <string name="state_pending">Sin detectar</string>
     <string name="tone">Tono</string>
     <string name="brightness">Brillo</string>
@@ -117,7 +116,13 @@
     <string name="guide_notes">Una luz solo cambia en la app cuando la bombilla contesta. Si después usas el interruptor de la pared o Smart Life, puede que la app no se entere. Las claves se guardan solo en este móvil: trátalas como contraseñas y guarda una copia antes de desinstalar la app.</string>
 
     <!-- Widget -->
-    <string name="widget_description">Enciende y apaga cada luz con un toque</string>
+    <string name="widget_description">Enciende y apaga con un toque las luces que elijas</string>
+    <string name="widget_choose">Elegir luces</string>
+    <string name="widget_title">Luces de este widget</string>
+    <string name="widget_text">Elige las que quieras tener a mano. Puedes poner más widgets, cada uno con sus luces.</string>
+    <string name="widget_none">Aún no hay ninguna bombilla lista. Añade una en la app, detéctala y vuelve aquí.</string>
+    <string name="widget_bluetooth">Bluetooth apagado</string>
+    <string name="widget_channel">Widget</string>
     <string name="widget_open">Abre la app</string>
     <string name="widget_sample">Salón</string>
 </resources>

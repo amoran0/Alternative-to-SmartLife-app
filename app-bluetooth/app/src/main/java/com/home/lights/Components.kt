@@ -1,4 +1,4 @@
-package com.casa.luces
+package com.home.lights
 
 import android.app.Activity
 import androidx.compose.foundation.BorderStroke
@@ -72,9 +72,9 @@ fun SystemBarIcons(ink: Color) {
     }
 }
 
-/** Every screen except the home screen: a way back, a title and content that scrolls. */
+/** Every screen except the home screen: a way back, a title and content that scrolls. What is in [bottom] is always in sight. */
 @Composable
-fun Page(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun Page(title: String, onBack: () -> Unit, bottom: @Composable () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     SystemBarIcons(MaterialTheme.colorScheme.onBackground)
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         IconButton(onBack, Modifier.padding(start = 12.dp, top = 4.dp).size(48.dp)) {
@@ -85,6 +85,7 @@ fun Page(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() 
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
             content()
         }
+        bottom()
     }
 }
 

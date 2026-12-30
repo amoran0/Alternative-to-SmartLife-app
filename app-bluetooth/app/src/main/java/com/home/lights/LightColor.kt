@@ -1,4 +1,4 @@
-package com.casa.luces
+package com.home.lights
 
 import android.graphics.Color
 import androidx.annotation.StringRes

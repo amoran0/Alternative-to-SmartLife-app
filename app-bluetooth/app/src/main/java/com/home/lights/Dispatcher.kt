@@ -1,4 +1,4 @@
-package com.casa.luces
+package com.home.lights
 
 /** What a bulb is asked to do, or what it says about itself. Null means "not mentioned". */
 data class LightState(val on: Boolean? = null, val brightness: Int? = null, val tone: Int? = null) {
@@ -28,6 +28,8 @@ class Dispatcher(private val air: Air) {
         /** Runs [then] after [ms] milliseconds, instead of whatever was scheduled before. */
         fun schedule(ms: Long, then: () -> Unit)
         fun cancel()
+        /** A clock in milliseconds. */
+        fun now(): Long
         fun confirmed(id: String, state: LightState)
         fun failed(id: String)
         /** Called when [pending] changes. */
@@ -40,14 +42,17 @@ class Dispatcher(private val air: Air) {
     /** Whether each bulb reports its state when asked. Missing until it is known. */
     private val answers = HashMap<String, Boolean>()
     private var current: String? = null
+    /** When the order that is on air went out. */
+    private var since = 0L
     val pending: Map<String, LightState> get() = orders.mapValues { it.value.state }
 
     /** A new order for a bulb replaces the previous one. */
     fun submit(id: String, state: LightState) {
         orders[id] = Order(state)
         air.changed()
-        // If another bulb's order is on air, this one waits for its turn
         if (current == null || current == id) next()
+        // Another bulb's order is on air: give it just enough time to be heard
+        else air.schedule((since + TURN_TIME - air.now()).coerceAtLeast(0)) { next() }
     }
 
     fun forget(id: String) {
@@ -82,12 +87,14 @@ class Dispatcher(private val air: Air) {
     private fun next() {
         current = null
         air.cancel()
-        val (id, o) = orders.entries.firstOrNull { !it.value.sent } ?: return check()
+        // First attempts go before repetitions, so a bulb without power does not hold up the rest
+        val (id, o) = orders.entries.filter { !it.value.sent }.minByOrNull { it.value.round } ?: return check()
         current = id
         o.sent = true
+        since = air.now()
         // The second round goes without asking, unless the bulb is known to answer: that always works
         air.order(id, o.state, answers[id] ?: (o.round == 1))
-        air.schedule(ORDER_TIME) { next() }
+        air.schedule(if (orders.values.all { it.sent }) ORDER_TIME else TURN_TIME) { next() }
     }
 
     /** Every order has been sent: see who is there, then repeat or give up on the rest. */
@@ -105,6 +112,8 @@ class Dispatcher(private val air: Air) {
 
     companion object {
         const val ORDER_TIME = 1600L
+        /** How long an order stays on air when others are waiting. Its answer still counts afterwards. */
+        const val TURN_TIME = 700L
         const val PING_TIME = 1500L
     }
 }

@@ -1,4 +1,4 @@
-# Luces
+# Lights
 
 An Android app to control Tuya / Smart Life **Bluetooth** bulbs locally: no cloud, no account in the app, no Wi-Fi and no hub. The app does not even ask for the internet permission.
 
@@ -16,7 +16,7 @@ It is a small alternative to Smart Life for the cheap RGB+CCT bulbs that use Tuy
 - A list of your bulbs, with a button to switch each one or all of them.
 - Brightness and white tone, from warm to cool, on each bulb's own screen.
 - Shows what really happened: a light only changes in the app once the bulb has answered.
-- Home screen widget: one tile per bulb, one tap to switch it.
+- Home screen widget with only the lights you choose, one tap to switch each. Place as many as you like, for example one per room.
 - Finds the mesh key, the bulb's node and the sender by itself. You only type the local key.
 - Light and dark mode, following the phone. English and Spanish.
 - About 1 MB, with nothing running in the background.
@@ -35,7 +35,7 @@ It does **not** work with Wi-Fi, Zigbee or Matter bulbs, with Bluetooth devices 
 
 | Tested | Result |
 |---|---|
-| Generic "8003 pwmRGBCW" E27 bulb, RGB+CCT, 2700–6500 K, with a Galaxy S24 | On, off and white mode work, and the bulb answers the app's search |
+| Generic "8003 pwmRGBCW" E27 bulb, RGB+CCT, 2700–6500 K, with a Galaxy S24 | On, off and white mode work. The bulb answers the app's search and reports its new state |
 
 Still to be confirmed on real hardware: detecting the first bulb by listening to Smart Life on another device. It is covered by unit tests, and the method itself was checked with orders captured on a computer.
 
@@ -132,12 +132,12 @@ The local key belongs to one bulb and only Tuya can provide it. The mesh key is 
 
 | File | Purpose |
 |---|---|
-| [`P2.kt`](app-bluetooth/app/src/main/java/com/casa/luces/P2.kt) | The protocol: encryption, checksums and frames |
-| [`Learner.kt`](app-bluetooth/app/src/main/java/com/casa/luces/Learner.kt) | Works out the mesh key, node and sender |
-| [`Dispatcher.kt`](app-bluetooth/app/src/main/java/com/casa/luces/Dispatcher.kt) | Sends orders one at a time and waits for the bulbs to answer |
-| [`Lights.kt`](app-bluetooth/app/src/main/java/com/casa/luces/Lights.kt) | Stored bulbs, sending and scanning |
-| [`HomeScreen.kt`](app-bluetooth/app/src/main/java/com/casa/luces/HomeScreen.kt), [`LightScreen.kt`](app-bluetooth/app/src/main/java/com/casa/luces/LightScreen.kt), [`SetupScreens.kt`](app-bluetooth/app/src/main/java/com/casa/luces/SetupScreens.kt) | The screens |
-| [`Widget.kt`](app-bluetooth/app/src/main/java/com/casa/luces/Widget.kt) | The home screen widget |
+| [`P2.kt`](app-bluetooth/app/src/main/java/com/home/lights/P2.kt) | The protocol: encryption, checksums and frames |
+| [`Learner.kt`](app-bluetooth/app/src/main/java/com/home/lights/Learner.kt) | Works out the mesh key, node and sender |
+| [`Dispatcher.kt`](app-bluetooth/app/src/main/java/com/home/lights/Dispatcher.kt) | Sends orders one at a time and waits for the bulbs to answer |
+| [`Lights.kt`](app-bluetooth/app/src/main/java/com/home/lights/Lights.kt) | Stored bulbs, sending and scanning |
+| [`HomeScreen.kt`](app-bluetooth/app/src/main/java/com/home/lights/HomeScreen.kt), [`LightScreen.kt`](app-bluetooth/app/src/main/java/com/home/lights/LightScreen.kt), [`SetupScreens.kt`](app-bluetooth/app/src/main/java/com/home/lights/SetupScreens.kt) | The screens |
+| [`Widget.kt`](app-bluetooth/app/src/main/java/com/home/lights/Widget.kt), [`WidgetSetup.kt`](app-bluetooth/app/src/main/java/com/home/lights/WidgetSetup.kt), [`WidgetTap.kt`](app-bluetooth/app/src/main/java/com/home/lights/WidgetTap.kt) | The home screen widget, the choice of its lights and what a tap does |
 
 ## Credits
 

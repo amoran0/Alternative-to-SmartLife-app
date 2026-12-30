@@ -1,4 +1,4 @@
-package com.casa.luces
+package com.home.lights
 
 /**
  * Works out a bulb's node, the sender id and the mesh key from the on/off commands that Smart Life

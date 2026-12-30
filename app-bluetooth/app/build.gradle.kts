@@ -5,14 +5,14 @@ plugins {
 }
 
 android {
-    namespace = "com.casa.luces"
+    namespace = "com.home.lights"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.casa.luces"
+        applicationId = "com.home.lights"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "2.1"
+        versionCode = 6
+        versionName = "2.2"
         resourceConfigurations += listOf("en", "es")
     }
     buildFeatures { compose = true }
@@ -39,5 +39,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.activity:activity-compose:1.9.3")
+    // Scrolling widgets on every Android version
+    implementation("androidx.core:core-remoteviews:1.1.0")
     testImplementation("junit:junit:4.13.2")
 }

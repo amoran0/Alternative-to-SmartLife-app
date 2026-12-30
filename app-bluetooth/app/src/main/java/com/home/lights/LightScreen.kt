@@ -1,4 +1,4 @@
-package com.casa.luces
+package com.home.lights
 
 import android.os.SystemClock
 import androidx.compose.animation.animateColorAsState

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Luces</string>
+    <string name="app_name" translatable="false">Lights</string>
     <string name="tuya_url" translatable="false">https://platform.tuya.com/cloud/</string>
 
     <!-- Bulb states and controls -->
@@ -10,7 +10,6 @@
     <string name="state_sending">Sending…</string>
     <string name="state_silent">Not responding</string>
     <string name="silent_text">The bulb did not answer, so nothing has changed here. Check that it has power and that the phone is near it.</string>
-    <string name="silent_toast">%1$s is not responding</string>
     <string name="state_pending">Not detected yet</string>
     <string name="tone">Tone</string>
     <string name="brightness">Brightness</string>
@@ -120,7 +119,13 @@
     <string name="guide_notes">A light only changes in the app when the bulb answers. If you then use the wall switch or Smart Life, the app may not find out. The keys are stored only on this phone: treat them like passwords, and keep a copy before uninstalling the app.</string>
 
     <!-- Widget -->
-    <string name="widget_description">Turn each light on and off with one tap</string>
+    <string name="widget_description">Switch the lights you choose with one tap</string>
+    <string name="widget_choose">Choose lights</string>
+    <string name="widget_title">Lights in this widget</string>
+    <string name="widget_text">Choose the ones you want at hand. You can place more widgets, each with its own lights.</string>
+    <string name="widget_none">No bulb is ready yet. Add one in the app, detect it and come back.</string>
+    <string name="widget_bluetooth">Bluetooth is off</string>
+    <string name="widget_channel">Widget</string>
     <string name="widget_open">Open the app</string>
     <string name="widget_sample">Living room</string>
 </resources>

@@ -1,6 +1,5 @@
 # Private: bulb keys and Tuya project credentials
 .env
-claves_bombillas.txt
 
 # Built apps
 *.apk

@@ -1,6 +1,6 @@
-package com.casa.luces
+package com.home.lights
 
-import com.casa.luces.Learner.Hint
+import com.home.lights.Learner.Hint
 import org.junit.Assert.*
 import org.junit.Test
 
